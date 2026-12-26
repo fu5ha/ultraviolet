@@ -43,7 +43,7 @@ macro_rules! isometries {
             /// part of this isometry, not the translational part.
             #[inline]
             pub fn prepend_rotation(&mut self, rotor: $rt) {
-                self.rotation = rotor * self.rotation;
+                self.rotation = self.rotation * rotor;
             }
 
             /// Add a rotation *after* this isometry.
@@ -257,7 +257,7 @@ macro_rules! similarities {
             /// part of this similarity, not the translational part.
             #[inline]
             pub fn prepend_rotation(&mut self, rotor: $rt) {
-                self.rotation = rotor * self.rotation;
+                self.rotation = self.rotation * rotor;
             }
 
             /// Add a rotation *after* this similarity.
@@ -276,7 +276,7 @@ macro_rules! similarities {
             /// transformed by this similarity's rotational and scaling parts.
             #[inline]
             pub fn prepend_translation(&mut self, translation: $vt) {
-                self.translation += self.scale * self.rotation * translation;
+                self.translation = self.transform_vec(translation);
             }
 
             /// Add a translation *after* this similarity.
@@ -421,3 +421,35 @@ similarities!(
     DSimilarity3x2 => (DMat4x2, DRotor3x2, DVec3x2, f64x2),
     DSimilarity3x4 => (DMat4x4, DRotor3x4, DVec3x4, f64x4)
 );
+
+#[cfg(test)]
+mod test {
+    use super::*;
+
+    #[test]
+    fn prepend_rotation_matches_composition() {
+        // Rotations in different planes don't commute.
+        let rotation = Rotor3::from_rotation_xy(0.8);
+        let first = Rotor3::from_rotation_yz(0.6);
+        let offset = Vec3::new(1.0, 2.0, 3.0);
+        let iso = Isometry3::new(offset, rotation);
+        let sim = Similarity3::new(offset, rotation, 2.0);
+
+        assert_eq!(iso * first, iso * Isometry3::new(Vec3::zero(), first));
+        assert_eq!(
+            sim * first,
+            sim * Similarity3::new(Vec3::zero(), first, 1.0)
+        );
+    }
+
+    #[test]
+    fn prepend_translation_applies_scale_once() {
+        let delta = Vec2::new(2.0, -1.0);
+        for scale in [2.0, -2.0] {
+            let mut sim = Similarity2::new(Vec2::unit_y(), Rotor2::from_angle(0.7), scale);
+            let expected = sim * delta;
+            sim.prepend_translation(delta);
+            assert_eq!(sim * Vec2::zero(), expected);
+        }
+    }
+}

@@ -169,13 +169,9 @@ macro_rules! rotor2s {
             /// for matrix composition.
             #[inline]
             pub fn rotate_by(&mut self, other: Self) {
-                let b = *self;
-                let a = other;
-                let sa2_plus_baxy2 = a.s.mul_add(a.s, a.bv.xy * a.bv.xy);
-
-                self.s = (a.s - b.s) * a.bv.xy * b.bv.xy
-                    + b.s * sa2_plus_baxy2;
-                self.bv.xy = b.bv.xy * sa2_plus_baxy2;
+                // Planar rotors commute, so other * self * other.reversed()
+                // reduces to self times the squared magnitude of other.
+                *self *= other.mag_sq();
             }
 
             /// Rotates this rotor by another rotor and returns the result. Note that if you
@@ -925,5 +921,15 @@ mod test {
     pub fn drotor_equality() {
         let i = DRotor3::identity();
         assert_eq!(i, i);
+    }
+
+    #[test]
+    fn rotate_planar_rotor_matches_conjugation() {
+        let rotor = Rotor2::from_angle(0.7);
+        let half_turn = Rotor2::new(0.0, Bivec2::unit_xy());
+        assert_eq!(
+            rotor.rotated_by(half_turn),
+            half_turn * rotor * half_turn.reversed()
+        );
     }
 }

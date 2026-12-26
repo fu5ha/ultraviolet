@@ -1000,17 +1000,17 @@ macro_rules! impl_mat3_wide {
 
                 let yz = {
                     let s = ($t::splat(1.0) + self[0][0] - self[1][1] - self[2][2]).max($t::splat(0.0)).sqrt() * $t::splat(0.5);
-                    s.flip_signs(self[2][1] - self[1][2])
+                    s.copysign(self[2][1] - self[1][2])
                 };
 
                 let xz = {
                     let s = ($t::splat(1.0) - self[0][0] + self[1][1] - self[2][2]).max($t::splat(0.0)).sqrt() * $t::splat(0.5);
-                    s.flip_signs(self[2][0] - self[0][2])
+                    s.copysign(self[2][0] - self[0][2])
                 };
 
                 let xy = {
                     let s = ($t::splat(1.0) - self[0][0] - self[1][1] + self[2][2]).max($t::splat(0.0)).sqrt() * $t::splat(0.5);
-                    s.flip_signs(self[1][0] - self[0][1])
+                    s.copysign(self[1][0] - self[0][1])
                 };
 
                 $rt::new(w, $bt::new(xy, xz, yz))
