@@ -31,11 +31,7 @@ a b a* = (a b)(Sa - BaxyE1E2)
 + SaSaBbxyE1E2 - SaBaxyBbxyE1E2E1E2
 + SaSbBaxyE1E2 - SbBaxyBaxyE1E2E1E2
 
-= Sa^2Sb - SaBaxyBbxy + SbBaxyBbxy + SbBaxy^2
+= Sa^2Sb - SaBaxyBbxy + SaBaxyBbxy + SbBaxy^2
 + (Baxy^2Bbxy - SaSbBaxy + Sa^2Bbxy + SaSbBaxy)E1E2
 
-= (SaSb - BaxyBbxy)Sa + (BaxyBbxy + Baxy^2)Sb
-+ (Baxy^2Bbxy + Sa^2Bbxy)E1E2
-
-= (Sb - Sa)BaxyBbxy + (Sa^2 + Baxy^2)Sb
-+ ((Baxy^2 + Sa^2)Bbxy)E1E1
+= (Sa^2 + Baxy^2)(Sb + BbxyE1E2)
