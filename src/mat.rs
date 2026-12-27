@@ -1388,57 +1388,48 @@ macro_rules! mat4s {
                 let (m20, m21, m22, m23) = self.cols[2].into();
                 let (m30, m31, m32, m33) = self.cols[3].into();
 
-                let coef00 = (m22 * m33) - (m32 * m23);
-                let coef02 = (m12 * m33) - (m32 * m13);
-                let coef03 = (m12 * m23) - (m22 * m13);
+                // Split-half 2x2 block Laplace expansion (12 sub-determinants instead of 18).
+                // Half 1: 2x2 determinants of columns (2, 3) -> rows (0, 1) of the adjugate.
+                let c5 = (m22 * m33) - (m32 * m23);
+                let c4 = (m21 * m33) - (m31 * m23);
+                let c3 = (m21 * m32) - (m31 * m22);
+                let c2 = (m20 * m33) - (m30 * m23);
+                let c1 = (m20 * m32) - (m30 * m22);
+                let c0 = (m20 * m31) - (m30 * m21);
 
-                let coef04 = (m21 * m33) - (m31 * m23);
-                let coef06 = (m11 * m33) - (m31 * m13);
-                let coef07 = (m11 * m23) - (m21 * m13);
+                let a00 = (m11 * c5) - (m12 * c4) + (m13 * c3);
+                let a01 = (m02 * c4) - (m01 * c5) - (m03 * c3);
+                let a10 = (m12 * c2) - (m10 * c5) - (m13 * c1);
+                let a11 = (m00 * c5) - (m02 * c2) + (m03 * c1);
+                let a20 = (m10 * c4) - (m11 * c2) + (m13 * c0);
+                let a21 = (m01 * c2) - (m00 * c4) - (m03 * c0);
+                let a30 = (m11 * c1) - (m10 * c3) - (m12 * c0);
+                let a31 = (m00 * c3) - (m01 * c1) + (m02 * c0);
 
-                let coef08 = (m21 * m32) - (m31 * m22);
-                let coef10 = (m11 * m32) - (m31 * m12);
-                let coef11 = (m11 * m22) - (m21 * m12);
+                // Half 2: 2x2 determinants of columns (0, 1) -> rows (2, 3) of the adjugate.
+                let s0 = (m00 * m11) - (m10 * m01);
+                let s1 = (m00 * m12) - (m10 * m02);
+                let s2 = (m00 * m13) - (m10 * m03);
+                let s3 = (m01 * m12) - (m11 * m02);
+                let s4 = (m01 * m13) - (m11 * m03);
+                let s5 = (m02 * m13) - (m12 * m03);
 
-                let coef12 = (m20 * m33) - (m30 * m23);
-                let coef14 = (m10 * m33) - (m30 * m13);
-                let coef15 = (m10 * m23) - (m20 * m13);
-
-                let coef16 = (m20 * m32) - (m30 * m22);
-                let coef18 = (m10 * m32) - (m30 * m12);
-                let coef19 = (m10 * m22) - (m20 * m12);
-
-                let coef20 = (m20 * m31) - (m30 * m21);
-                let coef22 = (m10 * m31) - (m30 * m11);
-                let coef23 = (m10 * m21) - (m20 * m11);
-
-                let fac0 = $vt::new(coef00, coef00, coef02, coef03);
-                let fac1 = $vt::new(coef04, coef04, coef06, coef07);
-                let fac2 = $vt::new(coef08, coef08, coef10, coef11);
-                let fac3 = $vt::new(coef12, coef12, coef14, coef15);
-                let fac4 = $vt::new(coef16, coef16, coef18, coef19);
-                let fac5 = $vt::new(coef20, coef20, coef22, coef23);
-
-                let vec0 = $vt::new(m10, m00, m00, m00);
-                let vec1 = $vt::new(m11, m01, m01, m01);
-                let vec2 = $vt::new(m12, m02, m02, m02);
-                let vec3 = $vt::new(m13, m03, m03, m03);
-
-                let inv0 = (vec1 * fac0) - (vec2 * fac1) + (vec3 * fac2);
-                let inv1 = (vec0 * fac0) - (vec2 * fac3) + (vec3 * fac4);
-                let inv2 = (vec0 * fac1) - (vec1 * fac3) + (vec3 * fac5);
-                let inv3 = (vec0 * fac2) - (vec1 * fac4) + (vec2 * fac5);
-
-                let sign_a = $vt::new($t::splat(1.0), $t::splat(-1.0), $t::splat(1.0), $t::splat(-1.0));
-                let sign_b = $vt::new($t::splat(-1.0), $t::splat(1.0), $t::splat(-1.0), $t::splat(1.0));
+                let a02 = (m31 * s5) - (m32 * s4) + (m33 * s3);
+                let a03 = (m22 * s4) - (m21 * s5) - (m23 * s3);
+                let a12 = (m32 * s2) - (m30 * s5) - (m33 * s1);
+                let a13 = (m20 * s5) - (m22 * s2) + (m23 * s1);
+                let a22 = (m30 * s4) - (m31 * s2) + (m33 * s0);
+                let a23 = (m21 * s2) - (m20 * s4) - (m23 * s0);
+                let a32 = (m31 * s1) - (m30 * s3) - (m32 * s0);
+                let a33 = (m20 * s3) - (m21 * s1) + (m22 * s0);
 
                 Self {
                     cols: [
-                        inv0 * sign_a,
-                        inv1 * sign_b,
-                        inv2 * sign_a,
-                        inv3 * sign_b,
-                    ]
+                        $vt::new(a00, a01, a02, a03),
+                        $vt::new(a10, a11, a12, a13),
+                        $vt::new(a20, a21, a22, a23),
+                        $vt::new(a30, a31, a32, a33),
+                    ],
                 }
             }
 
@@ -1447,20 +1438,56 @@ macro_rules! mat4s {
             /// an invalid inverse. This status is not checked by the library.
             #[inline]
             pub fn inversed(&self) -> Self {
-                let adjugate = self.adjugate();
+                let (m00, m01, m02, m03) = self.cols[0].into();
+                let (m10, m11, m12, m13) = self.cols[1].into();
+                let (m20, m21, m22, m23) = self.cols[2].into();
+                let (m30, m31, m32, m33) = self.cols[3].into();
 
-                let row0 = $vt::new(
-                    adjugate.cols[0].x,
-                    adjugate.cols[1].x,
-                    adjugate.cols[2].x,
-                    adjugate.cols[3].x,
-                );
+                let c5 = (m22 * m33) - (m32 * m23);
+                let c4 = (m21 * m33) - (m31 * m23);
+                let c3 = (m21 * m32) - (m31 * m22);
+                let c2 = (m20 * m33) - (m30 * m23);
+                let c1 = (m20 * m32) - (m30 * m22);
+                let c0 = (m20 * m31) - (m30 * m21);
 
-                let dot0 = self.cols[0] * row0;
-                let dot1 = dot0.x + dot0.y + dot0.z + dot0.w;
+                let a00 = (m11 * c5) - (m12 * c4) + (m13 * c3);
+                let a01 = (m02 * c4) - (m01 * c5) - (m03 * c3);
+                let a10 = (m12 * c2) - (m10 * c5) - (m13 * c1);
+                let a11 = (m00 * c5) - (m02 * c2) + (m03 * c1);
+                let a20 = (m10 * c4) - (m11 * c2) + (m13 * c0);
+                let a21 = (m01 * c2) - (m00 * c4) - (m03 * c0);
+                let a30 = (m11 * c1) - (m10 * c3) - (m12 * c0);
+                let a31 = (m00 * c3) - (m01 * c1) + (m02 * c0);
 
-                let rcp_det = $t::splat(1.0) / dot1;
-                adjugate * rcp_det
+                // Row 0 of the adjugate is already complete after Half 1, so overlap
+                // the determinant reciprocal division with computing Half 2.
+                let det = (m00 * a00) + (m01 * a10) + (m02 * a20) + (m03 * a30);
+                let rcp_det = $t::splat(1.0) / det;
+
+                let s0 = (m00 * m11) - (m10 * m01);
+                let s1 = (m00 * m12) - (m10 * m02);
+                let s2 = (m00 * m13) - (m10 * m03);
+                let s3 = (m01 * m12) - (m11 * m02);
+                let s4 = (m01 * m13) - (m11 * m03);
+                let s5 = (m02 * m13) - (m12 * m03);
+
+                let a02 = (m31 * s5) - (m32 * s4) + (m33 * s3);
+                let a03 = (m22 * s4) - (m21 * s5) - (m23 * s3);
+                let a12 = (m32 * s2) - (m30 * s5) - (m33 * s1);
+                let a13 = (m20 * s5) - (m22 * s2) + (m23 * s1);
+                let a22 = (m30 * s4) - (m31 * s2) + (m33 * s0);
+                let a23 = (m21 * s2) - (m20 * s4) - (m23 * s0);
+                let a32 = (m31 * s1) - (m30 * s3) - (m32 * s0);
+                let a33 = (m20 * s3) - (m21 * s1) + (m22 * s0);
+
+                Self {
+                    cols: [
+                        $vt::new(a00, a01, a02, a03),
+                        $vt::new(a10, a11, a12, a13),
+                        $vt::new(a20, a21, a22, a23),
+                        $vt::new(a30, a31, a32, a33),
+                    ],
+                } * rcp_det
             }
 
             /// Transform a Vec3 by self, interpreting it as a vector.
@@ -1902,5 +1929,142 @@ mod test {
         assert_eq!(mat3[1], mat4[1]);
         assert_eq!(mat3[2], mat4[2]);
         assert_eq!(mat3[3], mat4[3]);
+    }
+
+    #[test]
+    pub fn test_mat4_adjugate_and_inversed() {
+        let u = Mat4::from([
+            1.0, 0.0, 0.0, 0.0, 2.0, 1.0, 0.0, 0.0, 3.0, 4.0, 1.0, 0.0, 5.0, 6.0, 7.0, 1.0,
+        ]);
+        let expected_u_inv = Mat4::from([
+            1.0, 0.0, 0.0, 0.0, -2.0, 1.0, 0.0, 0.0, 5.0, -4.0, 1.0, 0.0, -28.0, 22.0, -7.0, 1.0,
+        ]);
+        assert_eq!(u.adjugate().as_array(), expected_u_inv.as_array());
+        assert_eq!(u.inversed().as_array(), expected_u_inv.as_array());
+
+        let m = Mat4::from([
+            3.0, 0.5, -1.0, 0.25, -0.75, 4.0, 1.25, -0.5, 1.5, -0.25, 2.5, 1.0, 0.25, 1.75, -0.5,
+            3.5,
+        ]);
+        let det = m.determinant();
+        let prod_adj = m * m.adjugate();
+        let prod_inv_l = m.inversed() * m;
+        let prod_inv_r = m * m.inversed();
+        for c in 0..4 {
+            for r in 0..4 {
+                let id = if c == r { 1.0 } else { 0.0 };
+                assert!((prod_adj[c][r] - det * id).abs() < 1e-4);
+                assert!((prod_inv_l[c][r] - id).abs() < 1e-5);
+                assert!((prod_inv_r[c][r] - id).abs() < 1e-5);
+            }
+        }
+
+        // Verify wide Mat4x4 and Mat4x8 match scalar Mat4 lane-by-lane.
+        let m2 = Mat4::from_euler_angles(0.4, 0.2, 0.3)
+            * Mat4::from_nonuniform_scale(Vec3::new(2.0, 3.0, 4.0));
+        let mats = [m, u, m2, Mat4::identity()];
+        let v4 = |c: usize, r: usize| {
+            f32x4::from_array([mats[0][c][r], mats[1][c][r], mats[2][c][r], mats[3][c][r]])
+        };
+        let m4x4 = Mat4x4::new(
+            Vec4x4::new(v4(0, 0), v4(0, 1), v4(0, 2), v4(0, 3)),
+            Vec4x4::new(v4(1, 0), v4(1, 1), v4(1, 2), v4(1, 3)),
+            Vec4x4::new(v4(2, 0), v4(2, 1), v4(2, 2), v4(2, 3)),
+            Vec4x4::new(v4(3, 0), v4(3, 1), v4(3, 2), v4(3, 3)),
+        );
+        let adj4x4 = m4x4.adjugate();
+        let inv4x4 = m4x4.inversed();
+        for c in 0..4 {
+            for r in 0..4 {
+                let aa = adj4x4[c][r].to_array();
+                let ia = inv4x4[c][r].to_array();
+                for lane in 0..4 {
+                    assert!((aa[lane] - mats[lane].adjugate()[c][r]).abs() < 1e-5);
+                    assert!((ia[lane] - mats[lane].inversed()[c][r]).abs() < 1e-6);
+                }
+            }
+        }
+
+        let v8 = |c: usize, r: usize| {
+            f32x8::from_array([
+                mats[0][c][r],
+                mats[1][c][r],
+                mats[2][c][r],
+                mats[3][c][r],
+                mats[0][c][r],
+                mats[1][c][r],
+                mats[2][c][r],
+                mats[3][c][r],
+            ])
+        };
+        let m4x8 = Mat4x8::new(
+            Vec4x8::new(v8(0, 0), v8(0, 1), v8(0, 2), v8(0, 3)),
+            Vec4x8::new(v8(1, 0), v8(1, 1), v8(1, 2), v8(1, 3)),
+            Vec4x8::new(v8(2, 0), v8(2, 1), v8(2, 2), v8(2, 3)),
+            Vec4x8::new(v8(3, 0), v8(3, 1), v8(3, 2), v8(3, 3)),
+        );
+        let inv4x8 = m4x8.inversed();
+        for c in 0..4 {
+            for r in 0..4 {
+                let ia = inv4x8[c][r].to_array();
+                for lane in 0..8 {
+                    assert!((ia[lane] - mats[lane % 4].inversed()[c][r]).abs() < 1e-6);
+                }
+            }
+        }
+    }
+
+    #[cfg(feature = "f64")]
+    #[test]
+    pub fn test_dmat4_adjugate_and_inversed() {
+        let m = DMat4::from([
+            3.0, 0.5, -1.0, 0.25, -0.75, 4.0, 1.25, -0.5, 1.5, -0.25, 2.5, 1.0, 0.25, 1.75, -0.5,
+            3.5,
+        ]);
+        let u = DMat4::from([
+            1.0, 0.0, 0.0, 0.0, 2.0, 1.0, 0.0, 0.0, 3.0, 4.0, 1.0, 0.0, 5.0, 6.0, 7.0, 1.0,
+        ]);
+        let det = m.determinant();
+        let prod_adj = m * m.adjugate();
+        let prod_inv = m * m.inversed();
+        for c in 0..4 {
+            for r in 0..4 {
+                let id = if c == r { 1.0 } else { 0.0 };
+                assert!((prod_adj[c][r] - det * id).abs() < 1e-12);
+                assert!((prod_inv[c][r] - id).abs() < 1e-13);
+            }
+        }
+
+        let mats = [m, u, DMat4::identity(), m * u];
+        let v2 = |c: usize, r: usize| f64x2::from_array([mats[0][c][r], mats[1][c][r]]);
+        let dm4x2 = DMat4x2::new(
+            DVec4x2::new(v2(0, 0), v2(0, 1), v2(0, 2), v2(0, 3)),
+            DVec4x2::new(v2(1, 0), v2(1, 1), v2(1, 2), v2(1, 3)),
+            DVec4x2::new(v2(2, 0), v2(2, 1), v2(2, 2), v2(2, 3)),
+            DVec4x2::new(v2(3, 0), v2(3, 1), v2(3, 2), v2(3, 3)),
+        );
+        let inv2 = dm4x2.inversed();
+        let v4 = |c: usize, r: usize| {
+            f64x4::from_array([mats[0][c][r], mats[1][c][r], mats[2][c][r], mats[3][c][r]])
+        };
+        let dm4x4 = DMat4x4::new(
+            DVec4x4::new(v4(0, 0), v4(0, 1), v4(0, 2), v4(0, 3)),
+            DVec4x4::new(v4(1, 0), v4(1, 1), v4(1, 2), v4(1, 3)),
+            DVec4x4::new(v4(2, 0), v4(2, 1), v4(2, 2), v4(2, 3)),
+            DVec4x4::new(v4(3, 0), v4(3, 1), v4(3, 2), v4(3, 3)),
+        );
+        let inv4 = dm4x4.inversed();
+        for c in 0..4 {
+            for r in 0..4 {
+                let ia2 = inv2[c][r].to_array();
+                let ia4 = inv4[c][r].to_array();
+                for lane in 0..2 {
+                    assert!((ia2[lane] - mats[lane].inversed()[c][r]).abs() < 1e-13);
+                }
+                for lane in 0..4 {
+                    assert!((ia4[lane] - mats[lane].inversed()[c][r]).abs() < 1e-13);
+                }
+            }
+        }
     }
 }
